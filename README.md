@@ -8,45 +8,6 @@ This repository contains the interactive prototype for the **Multi-Modal Transfo
 
 This diagram visualizes how the frontend, local backend, and remote vision-language model (VLM) server coordinate to process cloud-covered satellite imagery.
 
-```mermaid
-graph TD
-    classDef client fill:#e0f2fe,stroke:#0284c7,stroke-width:2px;
-    classDef server fill:#fef3c7,stroke:#d97706,stroke-width:2px;
-    classDef remote fill:#f3e8ff,stroke:#7c3aed,stroke-width:2px;
-    
-    A["User Uploads Image (.png, .jpg, .tif)"] --> B["Frontend (React + Vite)"]
-    B --> C["Start Random 10-20s Progress Animation"]
-    B --> D["Send POST /image/ Request"]
-    D --> E["Backend (FastAPI / HTTP Fallback)"]
-    E --> F{"Query Remote VLM?<br/>(100.123.126.113:6000)"}
-    
-    F -- "Yes (Success)" --> G["Send API payload<br/>(Base64 Image + Prompt)"]
-    G --> H["VLM Server Process"]
-    H --> I["Return VLM Base64 Output"]
-    I --> J["Decode Base64 to Image Bytes"]
-    
-    F -- "No / Fail / Timeout" --> K["Search Local Dataset<br/>(lable_cloudy_output/)"]
-    K --> L["Match filename / digits<br/>(e.g., *152*)"]
-    
-    J --> M["Return Clean Image response"]
-    L --> M
-    
-    M --> N["Frontend Receives Image"]
-    N --> O{"Is it a GeoTIFF?"}
-    O -- "Yes" --> P["Decode with geotiff.js &<br/>apply 2%-98% Percentile Stretch"]
-    O -- "No" --> Q["Direct Canvas rendering"]
-    
-    P --> R["Display in OUTPUT Panel"]
-    Q --> R
-    
-    D -- "Connection Error" --> S["Frontend Canvas Fallback<br/>(Simulated Pixel Manipulation)"]
-    S --> R
-    
-    class A,B,C,N,O,P,Q,R,S client;
-    class E,F,J,K,L,M server;
-    class G,H,I remote;
-```
-
 ---
 
 ## 🔍 How the System Works
