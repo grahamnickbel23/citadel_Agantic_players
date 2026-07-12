@@ -437,7 +437,7 @@ export default function App() {
         const formData = new FormData();
         formData.append('file', inputFile);
 
-        const response = await fetch('http://localhost:8000/search-image/', {
+        const response = await fetch('http://localhost:8000/image/', {
           method: 'POST',
           body: formData,
         });

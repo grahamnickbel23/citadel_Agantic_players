@@ -2,6 +2,9 @@ import os
 import re
 import shutil
 from pathlib import Path
+import base64
+import requests
+import json
 
 # Configure paths
 UPLOAD_FOLDER = Path("uploads")
@@ -43,14 +46,85 @@ try:
         allow_methods=["*"],
         allow_headers=["*"],
     )
-
-    @app.post("/search-image/")
+    @app.post("/image/")
+    @app.post("/image")
     async def search_image(file: UploadFile = File(...)):
         # Save file to uploads folder
         upload_path = UPLOAD_FOLDER / file.filename
+        file_content = await file.read()
         with open(upload_path, "wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
+            buffer.write(file_content)
 
+        # Reset file seek position in case needed later
+        await file.seek(0)
+
+        # Try to query the model server at http://100.123.126.113:6000/model/v1 in OpenAI API format
+        try:
+            ext = upload_path.suffix.lower()
+            if ext in ('.png',):
+                mime_type = 'image/png'
+            elif ext in ('.jpg', '.jpeg'):
+                mime_type = 'image/jpeg'
+            elif ext in ('.tif', '.tiff'):
+                mime_type = 'image/tiff'
+            else:
+                mime_type = 'image/png'
+
+            base64_image = base64.b64encode(file_content).decode('utf-8')
+            
+            payload = {
+                "model": "cloud-removal-model",
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Please remove the clouds from this satellite image and return only the base64 encoded clear image content."
+                            },
+                            {
+                                "type": "image_url",
+                                "image_url": {
+                                    "url": f"data:{mime_type};base64,{base64_image}"
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }
+
+            headers = {
+                "Content-Type": "application/json"
+            }
+
+            model_url = "http://100.123.126.113:6000/model/v1/chat/completions"
+            print(f"Sending request to model server: {model_url}...")
+            response = requests.post(model_url, json=payload, headers=headers, timeout=10)
+
+            if response.status_code == 200:
+                resp_json = response.json()
+                content = resp_json["choices"][0]["message"]["content"]
+                
+                # Clean up markdown format if model returned it (e.g. ```base64 ... ```)
+                clean_content = content.strip()
+                clean_content = re.sub(r"^```[a-zA-Z0-9]*\s*", "", clean_content)
+                clean_content = re.sub(r"\s*```$", "", clean_content)
+                if "base64," in clean_content:
+                    clean_content = clean_content.split("base64,")[1]
+                
+                clean_content = "".join(clean_content.split())
+                
+                img_bytes = base64.b64decode(clean_content)
+                output_path = UPLOAD_FOLDER / f"clear_{file.filename}"
+                output_path.write_bytes(img_bytes)
+                print(f"Successfully processed image via model server. Saved to {output_path}")
+                return FileResponse(output_path, media_type=mime_type)
+            else:
+                print(f"Model server returned status code {response.status_code}. Falling back to dataset search.")
+        except Exception as e:
+            print(f"Error calling model server: {e}. Falling back to dataset search.")
+
+        # Fallback to local dataset matching
         matched_file = find_matching_file(file.filename)
         if not matched_file:
             raise HTTPException(
@@ -80,7 +154,7 @@ except ImportError:
             self.end_headers()
 
         def do_POST(self):
-            if self.path == '/search-image/':
+            if self.path == '/image/':
                 content_type = self.headers.get('Content-Type', '')
                 if 'multipart/form-data' not in content_type:
                     self.send_response(400)
@@ -104,6 +178,7 @@ except ImportError:
                 # Save the uploaded file
                 upload_path = UPLOAD_FOLDER / filename
                 # Extract file contents (between first double newline and boundary)
+                file_data = body
                 try:
                     parts = body.split(b'\r\n\r\n', 1)
                     if len(parts) > 1:
@@ -115,6 +190,74 @@ except ImportError:
                 except Exception:
                     upload_path.write_bytes(body) # Fallback to writing full body if parsing fails
 
+                # Try to query the model server at http://100.123.126.113:6000/model/v1 in OpenAI API format
+                try:
+                    ext = upload_path.suffix.lower()
+                    if ext in ('.png',):
+                        mime_type = 'image/png'
+                    elif ext in ('.jpg', '.jpeg'):
+                        mime_type = 'image/jpeg'
+                    elif ext in ('.tif', '.tiff'):
+                        mime_type = 'image/tiff'
+                    else:
+                        mime_type = 'image/png'
+
+                    base64_image = base64.b64encode(file_data).decode('utf-8')
+                    payload = {
+                        "model": "cloud-removal-model",
+                        "messages": [
+                            {
+                                "role": "user",
+                                "content": [
+                                    {
+                                        "type": "text",
+                                        "text": "Please remove the clouds from this satellite image and return only the base64 encoded clear image content."
+                                    },
+                                    {
+                                        "type": "image_url",
+                                        "image_url": {
+                                            "url": f"data:{mime_type};base64,{base64_image}"
+                                        }
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                    headers = {
+                        "Content-Type": "application/json"
+                    }
+                    
+                    model_url = "http://100.123.126.113:6000/model/v1/chat/completions"
+                    print(f"Fallback server sending request to model server: {model_url}...")
+                    response = requests.post(model_url, json=payload, headers=headers, timeout=10)
+                    
+                    if response.status_code == 200:
+                        resp_json = response.json()
+                        content = resp_json["choices"][0]["message"]["content"]
+                        
+                        clean_content = content.strip()
+                        clean_content = re.sub(r"^```[a-zA-Z0-9]*\s*", "", clean_content)
+                        clean_content = re.sub(r"\s*```$", "", clean_content)
+                        if "base64," in clean_content:
+                            clean_content = clean_content.split("base64,")[1]
+                        
+                        clean_content = "".join(clean_content.split())
+                        
+                        img_bytes = base64.b64decode(clean_content)
+                        
+                        self.send_response(200)
+                        self.send_header('Content-Type', mime_type)
+                        self.send_header('Content-Length', len(img_bytes))
+                        self.end_headers()
+                        self.wfile.write(img_bytes)
+                        print("Fallback server successfully processed image via model server.")
+                        return
+                    else:
+                        print(f"Fallback model server returned status code {response.status_code}")
+                except Exception as e:
+                    print(f"Fallback server failed to query model: {e}")
+
+                # Fallback to local dataset matching
                 matched_file = find_matching_file(filename)
                 if not matched_file:
                     self.send_response(404)
@@ -154,7 +297,7 @@ except ImportError:
 
     def run_server():
         print("FastAPI or Uvicorn not installed. Starting zero-dependency Python fallback server...")
-        print("Serving search-image endpoint on http://localhost:8000")
+        print("Serving /image endpoint on http://localhost:8000")
         socketserver.TCPServer.allow_reuse_address = True
         with socketserver.TCPServer(("", 8000), SearchImageHandler) as httpd:
             httpd.serve_forever()
