@@ -1,0 +1,89 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-heading: 'Space Grotesk', sans-serif;
+  --font-body: 'Outfit', sans-serif;
+  --color-accent: #C2410C;
+  --color-accent-light: #FFF7ED;
+  --color-accent-mid: #FB923C;
+  --color-navy: #0C1B2A;
+  --color-slate: #1E293B;
+  --color-muted: #64748B;
+  --color-border: #E2E8F0;
+  --color-surface: #F8FAFC;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background: #FFFFFF;
+  color: #1E293B;
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Space Grotesk', sans-serif;
+}
+
+/* Scroll animations */
+.reveal {
+  opacity: 0;
+  transform: translateY(32px);
+  transition: opacity 0.7s cubic-bezier(.22,1,.36,1), transform 0.7s cubic-bezier(.22,1,.36,1);
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Scan line animation */
+@keyframes scanDown {
+  0% { top: 0%; opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { top: 100%; opacity: 0; }
+}
+.scan-line-anim {
+  position: absolute;
+  left: 0; width: 100%; height: 3px;
+  background: linear-gradient(90deg, transparent 0%, #C2410C 30%, #FB923C 50%, #C2410C 70%, transparent 100%);
+  box-shadow: 0 0 20px rgba(194,65,12,0.4), 0 0 60px rgba(194,65,12,0.15);
+  animation: scanDown 2s ease-in-out infinite;
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* Pulse glow */
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(194,65,12,0.25); }
+  50% { box-shadow: 0 0 0 12px rgba(194,65,12,0); }
+}
+.pulse-glow { animation: pulseGlow 2s infinite; }
+
+/* Metric counter */
+@keyframes countUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.metric-animate { animation: countUp 0.5s ease forwards; }
+
+/* Floating subtle dots background */
+@keyframes floatDot {
+  0%, 100% { transform: translateY(0); opacity: 0.3; }
+  50% { transform: translateY(-12px); opacity: 0.6; }
+}
+
+/* Drag-over highlight */
+.drag-over {
+  border-color: #C2410C !important;
+  background: #FFF7ED !important;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #F1F5F9; }
+::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
