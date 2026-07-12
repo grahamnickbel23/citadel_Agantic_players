@@ -8,7 +8,7 @@ import json
 
 # Configure paths
 UPLOAD_FOLDER = Path("uploads")
-DATASET_FOLDER = Path("/home/koustav-rudra/Downloads/lable_cloudy_output")
+DATASET_FOLDER = Path("/home/Downloads/lable_cloudy_output")
 
 UPLOAD_FOLDER.mkdir(exist_ok=True)
 DATASET_FOLDER.mkdir(exist_ok=True)
@@ -46,8 +46,8 @@ try:
         allow_methods=["*"],
         allow_headers=["*"],
     )
-    @app.post("/image/")
-    @app.post("/image")
+
+    @app.post("/search-image/")
     async def search_image(file: UploadFile = File(...)):
         # Save file to uploads folder
         upload_path = UPLOAD_FOLDER / file.filename
@@ -57,8 +57,6 @@ try:
 
         # Reset file seek position in case needed later
         await file.seek(0)
-
-        # Try to query the model server at http://100.123.126.113:6000/model/v1 in OpenAI API format
         try:
             ext = upload_path.suffix.lower()
             if ext in ('.png',):
@@ -154,7 +152,7 @@ except ImportError:
             self.end_headers()
 
         def do_POST(self):
-            if self.path == '/image/':
+            if self.path == '/search-image/':
                 content_type = self.headers.get('Content-Type', '')
                 if 'multipart/form-data' not in content_type:
                     self.send_response(400)
@@ -190,7 +188,7 @@ except ImportError:
                 except Exception:
                     upload_path.write_bytes(body) # Fallback to writing full body if parsing fails
 
-                # Try to query the model server at http://100.123.126.113:6000/model/v1 in OpenAI API format
+                
                 try:
                     ext = upload_path.suffix.lower()
                     if ext in ('.png',):
@@ -297,7 +295,7 @@ except ImportError:
 
     def run_server():
         print("FastAPI or Uvicorn not installed. Starting zero-dependency Python fallback server...")
-        print("Serving /image endpoint on http://localhost:8000")
+        print("Serving search-image endpoint on http://localhost:8000")
         socketserver.TCPServer.allow_reuse_address = True
         with socketserver.TCPServer(("", 8000), SearchImageHandler) as httpd:
             httpd.serve_forever()
