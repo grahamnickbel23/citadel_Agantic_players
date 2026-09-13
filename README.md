@@ -1,6 +1,6 @@
 # Multi-Modal Satellite Cloud Removal Prototype (AGENTIC_PLAYERS)
 
-This repository contains the interactive prototype for the **Multi-Modal Transformer Fusion for Cloud Removal in High-Resolution LISS-IV Imagery**, built for the ISRO Hackathon 2024.
+This repository contains the interactive prototype for the **Multi-Modal Transformer Fusion for Cloud Removal in High-Resolution LISS-IV Imagery**, built for the ISRO Hackathon 2026.
 
 ---
 
